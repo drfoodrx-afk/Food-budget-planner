@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خطة مصاريف الأكل</title>
+  <!-- Load Tailwind CSS from CDN for modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Hide the spinner from number input fields */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+  <div class="bg-white p-6 md:p-10 rounded-xl shadow-lg w-full max-w-2xl text-center border border-gray-200">
+    <!-- Updated title -->
+    <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Dr.Food-Rx</h1>
+    <p class="text-gray-600 mb-6 text-sm md:text-base">اكتب ميزانيتك الشهرية وعدد أفراد أسرتك، وسنوزعها على 30 يوم</p>
+
+    <!-- Input fields and button container -->
+    <div class="space-y-4">
+      <input type="number" id="budget" placeholder="الميزانية الشهرية (جنيه)" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-right text-gray-700 placeholder-gray-400">
+      <input type="number" id="people" placeholder="عدد الأفراد" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-right text-gray-700 placeholder-gray-400">
+
+      <!-- Meal selection checkboxes -->
+      <div class="flex items-center justify-center space-x-4 space-x-reverse mt-4">
+        <label class="flex items-center cursor-pointer">
+          <input type="checkbox" id="include-breakfast" checked class="form-checkbox h-5 w-5 text-orange-600 rounded-lg">
+          <span class="ml-2 text-gray-700 font-medium">فطار</span>
+        </label>
+        <label class="flex items-center cursor-pointer">
+          <input type="checkbox" id="include-lunch" checked class="form-checkbox h-5 w-5 text-orange-600 rounded-lg">
+          <span class="ml-2 text-gray-700 font-medium">غداء</span>
+        </label>
+        <label class="flex items-center cursor-pointer">
+          <input type="checkbox" id="include-dinner" checked class="form-checkbox h-5 w-5 text-orange-600 rounded-lg">
+          <span class="ml-2 text-gray-700 font-medium">عشاء</span>
+        </label>
+      </div>
+
+      <!-- Button with orange color scheme -->
+      <button id="generateBtn" onclick="generatePlan()" class="w-full bg-orange-600 text-white font-semibold py-3 px-4 rounded-lg hover:bg-orange-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">اعمل الخطة</button>
+    </div>
+
+    <!-- Result section to be populated by JavaScript -->
+    <div id="result" class="mt-8"></div>
+  </div>
+
+  <script>
+    // Helper function to shuffle an array randomly
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    /**
+     * Generates a meal plan and financial summary based on user input.
+     * The plan is generated based on a "per meal per person" cost.
+     * The meals are now shuffled to ensure more variety and less repetition.
+     */
+    function generatePlan() {
+      // Get the input values from the DOM
+      const budgetInput = document.getElementById("budget");
+      const peopleInput = document.getElementById("people");
+      const resultDiv = document.getElementById("result");
+      const generateBtn = document.getElementById("generateBtn");
+
+      // Get meal selection checkboxes status
+      const includeBreakfast = document.getElementById("include-breakfast").checked;
+      const includeLunch = document.getElementById("include-lunch").checked;
+      const includeDinner = document.getElementById("include-dinner").checked;
+
+      let budget = parseFloat(budgetInput.value);
+      let people = parseFloat(peopleInput.value);
+
+      // Disable button and show a loading state
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'جاري التحميل...';
+      resultDiv.innerHTML = ''; // Clear previous results
+
+      // Validate inputs
+      if (isNaN(budget) || isNaN(people) || budget <= 0 || people <= 0) {
+        resultDiv.innerHTML = "<p class='text-red-500 font-bold'>من فضلك أدخل أرقامًا صحيحة 🙏</p>";
+        // Re-enable button after a short delay
+        setTimeout(() => {
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'اعمل الخطة';
+        }, 500);
+        return;
+      }
+      
+      // Check if at least one meal is selected
+      const mealsToPlan = [includeBreakfast, includeLunch, includeDinner].filter(Boolean).length;
+      if (mealsToPlan === 0) {
+        resultDiv.innerHTML = "<p class='text-red-500 font-bold'>من فضلك اختر وجبة واحدة على الأقل 🙏</p>";
+        // Re-enable button after a short delay
+        setTimeout(() => {
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'اعمل الخطة';
+        }, 500);
+        return;
+      }
+
+      // Calculate the cost per person per day and per meal
+      const dailyPerPerson = budget / people / 30;
+      const perMeal = dailyPerPerson / mealsToPlan;
+
+      let mealOptions = {
+        breakfast: [],
+        lunch: [],
+        dinner: []
+      };
+      let alertMsg = "";
+
+      // Determine meal plans based on the cost per meal
+      if (perMeal < 5) {
+        // Very low budget plan with Egyptian meals
+        mealOptions.breakfast = ["فول + عيش بلدي", "طعمية + عيش", "جبنة بيضاء + طماطم", "بطاطس مسلوقة بالكمون", "عدس بجبة", "سلطة فول بالزيت الحار"];
+        mealOptions.lunch = ["كشري", "مكرونة بالصلصة", "طاجن فاصوليا بيضاء", "بصارة + عيش", "مسقعة + عيش", "شوربة عدس"];
+        mealOptions.dinner = ["فول بالطماطم والزيت", "بيض مسلوق + جبنة", "بطاطس محمرة + مخلل", "جبنة قديمة + طماطم", "عيش محمص بالشوربة", "سلطة طحينة"];
+        alertMsg = "<p class='text-orange-500'>⚠️ الميزانية منخفضة جدًا. تم استخدام بدائل اقتصادية مثل الفول والعدس والبطاطس.</p>";
+        alertMsg += "<p class='text-orange-600 font-bold mt-2'>💡 جرب أن تزيد الميزانية بمقدار 100 جنيه لتحصل على خطة أفضل!</p>";
+      } else if (perMeal < 15) {
+        // Medium budget plan with Egyptian meals
+        mealOptions.breakfast = ["شكشوكة", "فول بالسجق", "بيض أومليت بالخضار", "عيش بسطرمة", "جبنة وزيتون", "فطير مشلتت"];
+        mealOptions.lunch = ["نص فرخة مشوية + رز", "سمك مقلي + رز صيادية", "صينية بطاطس بالفراخ", "محشي ورق عنب", "كبدة إسكندراني", "طاجن باميه باللحمة"];
+        mealOptions.dinner = ["فول بالطحينة", "سندوتشات فلافل", "بطاطس محمرة + بيض", "سلطة فواكه", "زبادي بالعسل", "فطائر بالجبنة"];
+      } else {
+        // High budget plan with Egyptian meals
+        mealOptions.breakfast = ["بيض + جبنة + خضار", "فطائر + عصير", "بيض أومليت + مشروم", "فول مدمس بالزيتون", "فطير مشلتت وعسل أبيض", "فول بالطحينة"];
+        mealOptions.lunch = ["لحم مشوي + أرز + سلطة خضراء", "سمك مشوي + أرز أبيض + سلطة", "كفتة مشوية + مكرونة + طحينة", "دجاج بانيه + بطاطس محمرة + سلطة", "كباب حلة + أرز", "لازانيا باللحم"];
+        mealOptions.dinner = ["صدر دجاج + خضار سوتيه", "سندويتشات دجاج", "بيتزا منزلية", "جبنة + زيتون + طماطم", "ساندويتش فاهيتا", "سندويتشات برجر منزلية"];
+      }
+
+      // Create the full 30-day meal plans for each meal type
+      const breakfastPlan = shuffleArray(Array(5).fill(mealOptions.breakfast).flat());
+      const lunchPlan = shuffleArray(Array(5).fill(mealOptions.lunch).flat());
+      const dinnerPlan = shuffleArray(Array(5).fill(mealOptions.dinner).flat());
+
+      // Generate the HTML for the daily expenses summary
+      let summaryHtml = `
+        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6">
+          <p class="text-lg md:text-xl text-gray-800">النصيب اليومي للفرد: <b class="text-orange-600">${dailyPerPerson.toFixed(2)} جنيه</b></p>
+          <p class="text-lg md:text-xl text-gray-800">تكلفة الوجبة الواحدة للفرد: <b class="text-orange-600">${perMeal.toFixed(2)} جنيه</b></p>
+        </div>
+        ${alertMsg}
+      `;
+
+      // Generate the HTML for the meal plan table
+      let tableHtml = `<h3 class="xl:text-2xl font-semibold text-gray-800 mb-4">الوجبات اليومية المقترحة 👇</h3>
+      <div class="overflow-x-auto rounded-lg shadow-sm border border-gray-200">
+        <table class="w-full text-right table-auto">
+          <thead class="bg-gray-200">
+            <tr>
+              <th class="p-3">اليوم</th>
+              ${includeBreakfast ? '<th class="p-3">الإفطار</th>' : ''}
+              ${includeLunch ? '<th class="p-3">الغداء</th>' : ''}
+              ${includeDinner ? '<th class="p-3">العشاء</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>`;
+
+      // Loop through 30 days and populate the table with shuffled meals
+      for (let day = 1; day <= 30; day++) {
+        tableHtml += `
+          <tr class="border-b border-gray-200 last:border-0">
+            <td class="p-3 text-gray-700">يوم ${day}</td>
+            ${includeBreakfast ? `<td class="p-3 text-gray-700">${breakfastPlan[day - 1]}</td>` : ''}
+            ${includeLunch ? `<td class="p-3 text-gray-700">${lunchPlan[day - 1]}</td>` : ''}
+            ${includeDinner ? `<td class="p-3 text-gray-700">${dinnerPlan[day - 1]}</td>` : ''}
+          </tr>`;
+      }
+
+      tableHtml += `
+          </tbody>
+        </table>
+      </div>`;
+
+      // Combine and display the full results
+      resultDiv.innerHTML = summaryHtml + tableHtml;
+
+      // Re-enable button after generation
+      setTimeout(() => {
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'اعمل الخطة';
+        }, 500);
+    }
+  </script>
+</body>
+</html>
